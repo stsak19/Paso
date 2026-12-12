@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212175759">
+<meta name="build" content="20261212180636">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-title" content="Πάσα">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -39,6 +39,7 @@ body.open header,body.open #status{display:none}
 .topbar{display:none}body.open.showctl .topbar{display:flex;margin-bottom:14px;animation:fade .2s}
 .round.x{color:var(--ink);font-size:24px}
 .wrap{position:relative}
+body.has .wrap{min-height:calc(100dvh + 90px)}
 #menu{position:absolute;top:66px;right:16px;z-index:30;width:min(290px,80vw);border-radius:24px;overflow:hidden;background:light-dark(#ffffffd9,#2c3440d9);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 12px 40px #0006;transform-origin:top right;animation:pop .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes pop{from{opacity:0;transform:scale(.85)}}
 #menu button{display:flex;align-items:center;gap:16px;width:100%;min-height:58px;padding:0 22px;text-align:start;font-size:17px}
@@ -284,7 +285,12 @@ function cloudStore(db,assets,me){
   }
 }
 const sortP=l=>[...l].sort((a,b)=>(a.created||0)-(b.created||0));
-const refresh=async()=>{if(store.list){passes=sortP(await store.list());render()}};
+let booted=false;
+/* on launch, like Wallet: open straight into the first payment card */
+const boot=()=>{if(booted)return;booted=true;const d=passes.find(p=>grp(p)===0);if(d){sel=d.id;flipped=false;ctl=false}};
+const refresh=async()=>{if(store.list){passes=sortP(await store.list());boot();render()}};
+/* back to all cards: header scrolls out of view, as in Wallet */
+const toStack=()=>{sel=null;flipped=false;ctl=false;layout();requestAnimationFrame(()=>scrollTo({top:Math.max(0,W.getBoundingClientRect().top+scrollY-12),behavior:'instant'}))};
 
 /* ---------- wallet stack ---------- */
 const W=$('#wallet'),hint=$('#hint');
@@ -301,7 +307,10 @@ function render(){
 function layout(){
   const w=W.clientWidth,cards=[...W.querySelectorAll('.pass')];
   const h=c=>w*ratio(passes.find(p=>p.id===c.dataset.id)?.orient||'p');
-  const peek=Math.round(Math.min(78,Math.max(58,w*.18)));
+  const n0=cards.length,lastH=n0?h(cards.at(-1)):0;
+  /* few cards spread out to fill the screen; many cards pack tighter */
+  const peek=Math.round(Math.min(w/R*.5,Math.max(Math.min(78,Math.max(58,w*.18)),(innerHeight-40-lastH*.45)/Math.max(1,n0-1))));
+  document.body.classList.toggle('has',n0>0);
   document.body.classList.toggle('open',!!sel);document.body.classList.toggle('showctl',!!sel&&ctl);
   cards.forEach(c=>{c.classList.toggle('flipped',flipped&&c.dataset.id===sel);c.classList.toggle('sel',c.dataset.id===sel);c.classList.remove('gone')});
   hint.hidden=true;closeMenu();$('#paybox').hidden=true;
@@ -327,11 +336,11 @@ const pick=id=>{sel=sel===id?null:id;flipped=false;ctl=false;layout();scrollTo({
 W.addEventListener('click',e=>{
   const c=e.target.closest('.pass');if(!c)return;
   if(c.dataset.id===sel){ctl=!ctl;layout();return} /* second tap shows ✕ and ••• */
-  if(sel){sel=null;flipped=false;ctl=false;layout();return} /* tapping the stack at the bottom brings back all cards and passes */
+  if(sel){toStack();return} /* tapping the stack at the bottom brings back all cards and passes */
   pick(c.dataset.id)
 });
 W.addEventListener('keydown',e=>{const c=e.target.closest('.pass');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
-$('#done').onclick=()=>{sel=null;flipped=false;ctl=false;layout()};
+$('#done').onclick=()=>toStack();
 const menu=$('#menu');
 function closeMenu(){menu.hidden=true;$('#more').setAttribute('aria-expanded','false')}
 $('#more').onclick=e=>{e.stopPropagation();if(!menu.hidden){closeMenu();return}{const q=passes.find(p=>p.id===sel);$('#mflip').hidden=!q?.back;$('#mflip span').textContent=flipped?'Μπροστινή όψη':'Πίσω όψη'}menu.hidden=false;$('#more').setAttribute('aria-expanded','true');menu.querySelector('button').focus()};
@@ -562,7 +571,7 @@ setTimeout(checkUpdate,1500);
   $('#status').textContent={cloud:'Αποθηκεύονται στον λογαριασμό σου, ιδιωτικά. Τα βλέπεις από κάθε συσκευή.',local:'Αποθηκεύονται μόνο σε αυτόν τον browser.',memory:'Εδώ δεν γίνεται αποθήκευση: τα πάσα χάνονται όταν κλείσεις τη σελίδα.'}[s.mode];
   if(s.watch){
     const t=setTimeout(()=>{$('#status').textContent='Τα πάσα αργούν να φορτώσουν. Έλεγξε τη σύνδεσή σου.'},10000);
-    s.watch(l=>{clearTimeout(t);passes=sortP(l);render()},()=>{clearTimeout(t);$('#status').textContent='Δεν φόρτωσαν τα πάσα. Άνοιξε ξανά τη σελίδα.'});
+    s.watch(l=>{clearTimeout(t);passes=sortP(l);boot();render()},()=>{clearTimeout(t);$('#status').textContent='Δεν φόρτωσαν τα πάσα. Άνοιξε ξανά τη σελίδα.'});
   }else await refresh();
 })();
 }
