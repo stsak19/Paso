@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212182809">
+<meta name="build" content="20261212183843">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-title" content="Πάσα">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -50,7 +50,7 @@ body.has .wrap{min-height:calc(100dvh + 90px)}
 <div class="wrap">
 <header><h1>Πορτοφόλι</h1><button class="round" id="add" aria-label="Προσθήκη πάσου">+</button></header>
 <div class="topbar"><button class="round x" id="done" aria-label="Κλείσιμο">✕</button><button class="round dots" id="more" aria-label="Επιλογές πάσου" aria-haspopup="menu" aria-expanded="false">•••</button></div>
-<div id="menu" role="menu" hidden><button type="button" role="menuitem" data-m="flip" id="mflip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg><span>Πίσω όψη</span></button><button type="button" role="menuitem" data-m="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>Στοιχεία πάσου</button><button type="button" role="menuitem" data-m="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Επεξεργασία</button><button type="button" role="menuitem" class="red" data-m="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12h9"/></svg>Αφαίρεση πάσου</button></div>
+<div id="menu" role="menu" hidden><button type="button" role="menuitem" data-m="flip" id="mflip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg><span>Πίσω όψη</span></button><button type="button" role="menuitem" data-m="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>Στοιχεία πάσου</button><button type="button" role="menuitem" class="red" data-m="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12h9"/></svg>Αφαίρεση πάσου</button></div>
 
 <style>
 #wallet{position:relative;z-index:0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
@@ -246,7 +246,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const R=1.586,P=1.36;
 const ratio=o=>o==='h'?1/R:o==='v'?R:P; /* height / width */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-let passes=[],sel=null,flipped=false,ctl=false,store=null;
+let passes=[],sel=null,flipped=false,ctl=false,store=null,taps=0,lastTap=0;
 const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)};
 const oOf=p=>p.orient||'p';
 const grp=p=>oOf(p)==='h'&&p.pay!==false?0:oOf(p)==='p'?2:1; /* 0 payment cards, 1 other cards, 2 passes */
@@ -335,7 +335,11 @@ function layout(){
 const pick=id=>{sel=sel===id?null:id;flipped=false;ctl=false;layout();scrollTo({top:0,behavior:'smooth'})};
 W.addEventListener('click',e=>{
   const c=e.target.closest('.pass');if(!c)return;
-  if(c.dataset.id===sel){ctl=!ctl;layout();return} /* second tap shows ✕ and ••• */
+  if(c.dataset.id===sel){
+    /* hidden: 10 quick taps on the open card/pass opens editing */
+    const now=Date.now();taps=(now-lastTap<700)?taps+1:1;lastTap=now;
+    if(taps>=10){taps=0;ctl=false;layout();const q=passes.find(p=>p.id===sel);if(q)openForm(q);return}
+    ctl=!ctl;layout();return} /* second tap shows ✕ and ••• */
   if(sel){toStack();return} /* tapping the stack at the bottom brings back all cards and passes */
   pick(c.dataset.id)
 });
