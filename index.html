@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="build" content="20261212175210">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-title" content="Πάσα">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -535,6 +537,18 @@ $('#cok').onclick=()=>{
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
   if(!menu.hidden){closeMenu();$('#more').focus()}else if(!$('#crop').hidden)closeCrop(null);else if(!$('#ask').hidden)$('#ask').hidden=true;else if(!$('#show').hidden)$('#show').hidden=true;else if(!$('#sheet').hidden)$('#sheet').hidden=true;else if(!$('#info').hidden)closeInfo();else if(sel)$('#done').click()});
 
+
+/* ---------- auto-update: if a newer version is online, reload (home-screen apps cache old pages) ---------- */
+const BUILD=document.querySelector('meta[name=build]')?.content||'';
+let checking=false;
+async function checkUpdate(){
+  if(checking||!BUILD||!/^https?:$/.test(location.protocol))return;checking=true;
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(r.ok){const t=await r.text();const m=t.match(/<meta name="build" content="(\d+)"/);
+    if(m&&m[1]>BUILD&&$('#sheet').hidden&&$('#crop').hidden){location.replace(location.pathname+'?v='+m[1])}}}catch(e){}
+  checking=false
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,1500);
 /* ---------- start ---------- */
 (async()=>{
   let s=null;
