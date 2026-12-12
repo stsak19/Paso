@@ -44,19 +44,20 @@ body.open header,body.open #status{display:none}
 .face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#3a3a3c;box-shadow:0 0 0 .5px #0003,0 -2px 10px #0002,0 6px 18px #0003}
 .face img{width:100%;height:100%;object-fit:cover;display:block}
 .back{transform:rotateY(180deg)}
+body.open #wallet{clip-path:inset(-40px -40px 0 -40px)}
 #hint{position:absolute;left:0;right:0;text-align:center;color:var(--sub);font-size:13px;transition:opacity .3s}
 </style>
 <div id="wallet" aria-live="polite"><p id="hint" hidden></p></div>
 
 <style>
 #empty{text-align:center;padding:8px 0 24px}
-.ill{position:relative;height:330px;margin:0 auto 18px;max-width:300px}
+.ill{position:relative;height:290px;margin:0 auto 18px;max-width:300px;overflow:hidden}
 .ill div{position:absolute;left:12%;width:76%;aspect-ratio:1/var(--P);border-radius:14px;box-shadow:0 8px 24px #0004}
 .ill .c1{top:0;background:linear-gradient(160deg,#2563eb,#38bdf8)}
 .ill .c2{top:60px;background:linear-gradient(160deg,#047857,#34d399)}
 .ill .c3{top:120px;background:linear-gradient(160deg,#c2410c,#fb923c)}
 .ill .c4{top:180px;background:var(--box);border:2px dashed var(--line);box-shadow:none;display:grid;place-items:start center;padding-top:28px;font-size:44px;color:var(--blue)}
-.ill::after{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--bg))}
+.ill::after{content:"";position:absolute;inset:auto 0 0;height:120px;background:linear-gradient(transparent,var(--bg))}
 #empty h2{font-size:22px;margin:0 0 6px}
 #empty p{color:var(--sub);margin:0 auto 18px;max-width:30ch}
 .pill{background:var(--blue);color:#fff;border-radius:999px;padding:0 24px;font-weight:600}
@@ -273,9 +274,9 @@ function layout(){
   const c0=cards.find(c=>c.dataset.id===sel),p=passes.find(p=>p.id===sel),h0=h(c0);
   c0.style.transform='translateY(0)';c0.style.zIndex=200;c0.setAttribute('aria-expanded','true');
   if(p.back){hint.textContent=flipped?'Πάτα το πάσο για την μπροστινή όψη':'Πάτα το πάσο για την πίσω όψη';hint.style.top=(h0+10)+'px';hint.hidden=false}
-  let y=h0+44,k=0,last=null;
-  cards.forEach(c=>{if(c===c0)return;c.style.transform=`translateY(${y+k*9}px) scale(${.92+Math.min(k,4)*.01})`;c.style.zIndex=k;c.setAttribute('aria-expanded','false');k++;last=c});
-  W.style.height=(last?y+(k-1)*9+70:h0+40)+'px';
+  const others=cards.filter(c=>c!==c0),n=others.length,y=h0+(p.back?40:24);
+  others.forEach((c,k)=>{const off=(Math.max(0,n-4)>k)?0:(k-Math.max(0,n-4))*12;c.style.transform=`translateY(${y+off}px) scale(${.9+Math.min(k,4)*.025})`;c.style.zIndex=k;c.setAttribute('aria-expanded','false')});
+  W.style.height=(n?y+Math.min(n-1,3)*12+24:h0+(p.back?36:8))+'px';
 }
 const pick=id=>{sel=sel===id?null:id;flipped=false;layout();scrollTo({top:0,behavior:'smooth'})};
 W.addEventListener('click',e=>{
