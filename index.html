@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212175553">
+<meta name="build" content="20261212175759">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-title" content="Πάσα">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -49,7 +49,7 @@ body.open header,body.open #status{display:none}
 <div class="wrap">
 <header><h1>Πορτοφόλι</h1><button class="round" id="add" aria-label="Προσθήκη πάσου">+</button></header>
 <div class="topbar"><button class="round x" id="done" aria-label="Κλείσιμο">✕</button><button class="round dots" id="more" aria-label="Επιλογές πάσου" aria-haspopup="menu" aria-expanded="false">•••</button></div>
-<div id="menu" role="menu" hidden><button type="button" role="menuitem" data-m="flip" id="mflip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg><span>Πίσω όψη</span></button><button type="button" role="menuitem" data-m="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>Στοιχεία πάσου</button><button type="button" role="menuitem" class="red" data-m="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12h9"/></svg>Αφαίρεση πάσου</button></div>
+<div id="menu" role="menu" hidden><button type="button" role="menuitem" data-m="flip" id="mflip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg><span>Πίσω όψη</span></button><button type="button" role="menuitem" data-m="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>Στοιχεία πάσου</button><button type="button" role="menuitem" data-m="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Επεξεργασία</button><button type="button" role="menuitem" class="red" data-m="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12h9"/></svg>Αφαίρεση πάσου</button></div>
 
 <style>
 #wallet{position:relative;z-index:0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
@@ -335,7 +335,7 @@ $('#done').onclick=()=>{sel=null;flipped=false;ctl=false;layout()};
 const menu=$('#menu');
 function closeMenu(){menu.hidden=true;$('#more').setAttribute('aria-expanded','false')}
 $('#more').onclick=e=>{e.stopPropagation();if(!menu.hidden){closeMenu();return}{const q=passes.find(p=>p.id===sel);$('#mflip').hidden=!q?.back;$('#mflip span').textContent=flipped?'Μπροστινή όψη':'Πίσω όψη'}menu.hidden=false;$('#more').setAttribute('aria-expanded','true');menu.querySelector('button').focus()};
-menu.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const p=passes.find(p=>p.id===sel);closeMenu();if(!p)return;b.dataset.m==='flip'?(flipped=!flipped,layout()):b.dataset.m==='info'?openInfo(p):askDel(p)});
+menu.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const p=passes.find(p=>p.id===sel);closeMenu();if(!p)return;b.dataset.m==='flip'?(flipped=!flipped,layout()):b.dataset.m==='info'?openInfo(p):b.dataset.m==='edit'?openForm(p):askDel(p)});
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenu()});
 const glows=new Map();
 function glow(im){
@@ -364,8 +364,7 @@ function openInfo(p){
   ${f.length?`<div class="list">${f.map((x,i)=>{const link=/^https:\/\/\S+$/i.test(x.v||'');const long=(x.l||'').length+(x.v||'').length>34;
     return `<div class="it${long?' stack':''}"><span class="k">${esc(x.l)}</span>${link?`<a class="val" href="${esc(x.v)}" target="_blank" rel="noopener">${esc(x.v)}</a>`:`<span class="val" data-c="${i}" title="Πάτα για αντιγραφή">${esc(x.v)}</span>`}</div>`}).join('')}</div>`:'<p class="none">Δεν υπάρχουν στοιχεία. Πρόσθεσέ τα από την Επεξεργασία.</p>'}
   ${(()=>{const u=f.map(x=>x.v||'').find(v=>{try{const h=new URL(v).hostname;return /^https:\/\//i.test(v)&&(h==='gov.gr'||h.endsWith('.gov.gr'))}catch(e){return false}});
-    return u?`<a class="row ver" href="${esc(u)}" target="_blank" rel="noopener">${svg.seal}<span>Επαλήθευση στο gov.gr</span>${svg.chev}</a>`:''})()}
-  <div class="acts"><button type="button" data-i="show">${svg.show}Προβολή σε πλήρη οθόνη${svg.chev}</button>${p.back?`<button type="button" data-i="flip">${svg.flip}Πίσω όψη${svg.chev}</button>`:''}<button type="button" data-i="edit">${svg.edit}Επεξεργασία${svg.chev}</button></div>`;
+    return u?`<a class="row ver" href="${esc(u)}" target="_blank" rel="noopener">${svg.seal}<span>Επαλήθευση στο gov.gr</span>${svg.chev}</a>`:''})()}`;
   $('#infoin').dataset.id=p.id;
   const m=$('#info');if(m.hidden){m.hidden=false;m.scrollTop=0;m.querySelector('.backb').focus()}
 }
