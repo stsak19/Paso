@@ -61,10 +61,19 @@ body.open header,body.open #status{display:none}
 .face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#3a3a3c;box-shadow:0 0 0 .5px #0003,0 -2px 10px #0002,0 6px 18px #0003}
 .face img{width:100%;height:100%;object-fit:cover;display:block}
 .back{transform:rotateY(180deg)}
-body.open #wallet{clip-path:inset(-100px)}
+body.open #wallet{clip-path:inset(-100px -100px 0 -100px)}
+#paybox{position:absolute;left:0;right:0;text-align:center;color:var(--sub);transition:opacity .35s}
+#paybox svg{width:96px;height:96px;display:block;margin:0 auto 18px;overflow:visible}
+#paybox .phb{fill:light-dark(#0a3a7a,#062c5e)}
+#paybox p{margin:0 auto;font-size:21px;line-height:1.3;max-width:15em}
+#paybox small{display:block;margin-top:14px;font-size:13px;opacity:.8}
+#paybox .ring2{transform-origin:60px 60px;animation:ring 1.8s ease-out infinite}
+#paybox .ph{transform-origin:60px 100px;animation:tap 1.8s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes ring{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes tap{0%,100%{transform:translateY(6px) rotate(-10deg)}45%,60%{transform:translateY(-4px) rotate(0)}}
 #hint{position:absolute;left:0;right:0;text-align:center;color:var(--sub);font-size:13px;transition:opacity .3s}
 </style>
-<div id="wallet" aria-live="polite"><p id="hint" hidden></p></div>
+<div id="wallet" aria-live="polite"><p id="hint" hidden></p><div id="paybox" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="pc"><circle cx="60" cy="60" r="51"/></clipPath></defs><circle class="ring2" cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="3"/><g clip-path="url(#pc)"><g class="ph"><rect x="41" y="30" width="38" height="70" rx="9" class="phb" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="37" width="12" height="3" rx="1.5" fill="var(--blue)"/></g></g><circle cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="6"/></svg><p>Κρατήστε κοντά στη συσκευή ανάγνωσης</p><small>Επίδειξη: από εδώ δεν γίνεται πραγματική πληρωμή</small></div></div>
 
 <style>
 #empty{text-align:center;padding:8px 0 24px}
@@ -127,6 +136,7 @@ body.open #wallet{clip-path:inset(-100px)}
 <div class="grp"><label><span>Όνομα</span><input id="fname" maxlength="60" placeholder="π.χ. Ακαδημαϊκή Ταυτότητα" autocomplete="off"></label></div>
 <p class="capt">Σχήμα</p>
 <div class="seg" role="group" aria-label="Σχήμα"><button type="button" data-o="p" aria-pressed="true">Πάσο Wallet</button><button type="button" data-o="h" aria-pressed="false">Κάρτα</button><button type="button" data-o="v" aria-pressed="false">Κάθετη κάρτα</button></div>
+<div class="grp" id="paywrap"><label><span style="width:auto;flex:1">Κάρτα πληρωμής</span><input type="checkbox" id="fpay" role="switch" style="flex:none;width:auto;accent-color:#34c759;transform:scale(1.4)"></label></div>
 <p class="capt">Εικόνες</p>
 <div class="slots" id="slots">
 <div class="slot"><button type="button" data-s="front">Μπροστινή όψη</button><small><span>Μπροστά</span><button type="button" data-re="front" hidden>Προσαρμογή</button></small></div>
@@ -234,6 +244,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let passes=[],sel=null,flipped=false,store=null;
 const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)};
 const oOf=p=>p.orient||'p';
+const grp=p=>p.pay&&oOf(p)==='h'?0:oOf(p)==='p'?2:1; /* 0 payment cards, 1 other cards, 2 passes */
 const fieldsOf=p=>{const f=Array.isArray(p.fields)?p.fields.filter(x=>x&&(x.l||x.v)):[];if(p.note&&!f.length)f.push({l:'Σημείωση',v:p.note});return f};
 
 /* ---------- storage: this browser (IndexedDB) ---------- */
@@ -276,7 +287,7 @@ const W=$('#wallet'),hint=$('#hint');
 function render(){
   if(sel&&!passes.some(p=>p.id===sel)){sel=null;flipped=false}
   W.querySelectorAll('.pass').forEach(e=>e.remove());
-  const ord=[...passes.filter(p=>oOf(p)!=='p'),...passes.filter(p=>oOf(p)==='p')];
+  const ord=[0,1,2].flatMap(g=>passes.filter(p=>grp(p)===g));
   W.insertAdjacentHTML('afterbegin',ord.map(p=>{const o=oOf(p);return `<div class="pass${o==='p'?'':' '+o}" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.name)}"><div class="flip"><div class="face front"><img src="${esc(store.url(p.front))}" alt="" decoding="async"></div>${p.back?`<div class="face back"><img src="${esc(store.url(p.back))}" alt="" decoding="async"></div>`:''}</div></div>`}).join(''));
   W.querySelectorAll('.pass .front img').forEach(im=>{const go=()=>glow(im);im.complete&&im.naturalWidth?go():im.addEventListener('load',go,{once:true})});
   $('#empty').hidden=passes.length>0;
@@ -288,11 +299,11 @@ function layout(){
   const h=c=>w*ratio(passes.find(p=>p.id===c.dataset.id)?.orient||'p');
   const peek=Math.round(Math.min(78,Math.max(58,w*.18)));
   document.body.classList.toggle('open',!!sel);
-  cards.forEach(c=>{c.classList.toggle('flipped',flipped&&c.dataset.id===sel);c.classList.toggle('sel',c.dataset.id===sel);c.classList.toggle('gone',!!sel&&c.dataset.id!==sel)});
-  hint.hidden=true;closeMenu();
+  cards.forEach(c=>{c.classList.toggle('flipped',flipped&&c.dataset.id===sel);c.classList.toggle('sel',c.dataset.id===sel);c.classList.remove('gone')});
+  hint.hidden=true;closeMenu();$('#paybox').hidden=true;
   if(!cards.length){W.style.height='0px';return}
   if(!sel){
-    const isP=c=>(passes.find(p=>p.id===c.dataset.id)?.orient||'p')==='p';
+    const isP=c=>{const q=passes.find(p=>p.id===c.dataset.id);return q?grp(q):2};
     let y=0;
     cards.forEach((c,i)=>{c.style.transform=`translateY(${y}px)`;c.style.zIndex=i;c.setAttribute('aria-expanded','false');
       const nx=cards[i+1];y+=!nx?h(c):(isP(nx)!==isP(c)?h(c)+28:peek)});
@@ -301,8 +312,13 @@ function layout(){
   const c0=cards.find(c=>c.dataset.id===sel),p=passes.find(p=>p.id===sel),h0=h(c0);
   c0.style.transform='translateY(0)';c0.style.zIndex=200;c0.setAttribute('aria-expanded','true');
   if(p.back){hint.textContent=flipped?'Πάτα το πάσο για την μπροστινή όψη':'Πάτα το πάσο για την πίσω όψη';hint.style.top=(h0+10)+'px';hint.hidden=false}
-  cards.forEach((c,k)=>{if(c===c0)return;c.style.transform=`translateY(${h0+120}px) scale(.9)`;c.style.zIndex=k;c.setAttribute('aria-expanded','false')});
-  W.style.height=(h0+(p.back?40:24))+'px';
+  const pay=grp(p)===0;
+  if(pay){const b=$('#paybox');b.style.top=(h0+70)+'px';b.hidden=false}
+  const others=cards.filter(c=>c!==c0),n=others.length,show=96;
+  const room=innerHeight-(W.getBoundingClientRect().top+scrollY);
+  const by=Math.max(h0+(pay?340:p.back?60:40),room-show-Math.min(n-1,3)*12);
+  others.forEach((c,k)=>{const j=Math.max(0,k-(n-4));c.style.transform=`translateY(${by+j*12}px) scale(${.9+Math.min(j,3)*.03})`;c.style.zIndex=k;c.setAttribute('aria-expanded','false')});
+  W.style.height=(n?by+Math.min(n-1,3)*12+show:h0+(pay?320:p.back?40:24))+'px';
 }
 const pick=id=>{sel=sel===id?null:id;flipped=false;layout();scrollTo({top:0,behavior:'smooth'})};
 W.addEventListener('click',e=>{
@@ -383,13 +399,14 @@ $('#ayes').onclick=async()=>{const p=delP;$('#ask').hidden=true;
 /* ---------- form ---------- */
 let draft=null,slotTarget=null;
 function openForm(p){
-  draft=p?{...p,orient:oOf(p),front:p.front?{id:p.front}:null,back:p.back?{id:p.back}:null,fields:fieldsOf(p).map(x=>({...x}))}:{id:null,name:'',orient:'p',front:null,back:null,fields:[],created:0};
+  draft=p?{...p,orient:oOf(p),front:p.front?{id:p.front}:null,back:p.back?{id:p.back}:null,fields:fieldsOf(p).map(x=>({...x}))}:{id:null,name:'',orient:'p',pay:false,front:null,back:null,fields:[],created:0};
   if(!draft.fields.length)draft.fields.push({l:'',v:''});
   $('#stitle').textContent=p?'Επεξεργασία':'Νέο πάσο';
   $('#fname').value=draft.name||'';$('#ferr').hidden=true;
   drawForm();drawFields();$('#sheet').hidden=false;setTimeout(()=>$('#fname').focus(),50)
 }
 function drawForm(){
+  $('#paywrap').hidden=draft.orient!=='h';$('#fpay').checked=!!draft.pay;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===draft.orient)));
   $('#slots').className='slots '+draft.orient;
   for(const s of ['front','back']){
@@ -420,6 +437,7 @@ document.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>recrop(b.dataset
 $('[data-rm="back"]').onclick=()=>{draft.back=null;drawForm()};
 async function recrop(s){const src=draft[s]?.src;if(!src)return;const r=await openCrop(src,draft.orient);if(r){draft[s]=r;drawForm()}}
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await openCrop(f,draft.orient);if(r){draft[slotTarget]=r;drawForm()}};
+$('#fpay').onchange=e=>{draft.pay=e.target.checked};
 $('#cancel').onclick=()=>{$('#sheet').hidden=true};
 $('#form').onsubmit=async e=>{
   e.preventDefault();
@@ -428,7 +446,7 @@ $('#form').onsubmit=async e=>{
   const btn=$('#save');btn.disabled=true;btn.textContent='Αποθήκευση…';
   try{
     const old=passes.find(p=>p.id===draft.id);
-    const out={id:draft.id||uid(),name,orient:draft.orient,created:draft.created||Date.now(),
+    const out={id:draft.id||uid(),name,orient:draft.orient,pay:draft.orient==='h'&&$('#fpay').checked,created:draft.created||Date.now(),
       fields:draft.fields.map(x=>({l:(x.l||'').trim(),v:(x.v||'').trim()})).filter(x=>x.l||x.v)};
     for(const s of ['front','back']){const v=draft[s];out[s]=v?(v.blob?await store.putImage(v.blob):v.id):null}
     await store.save(out);
@@ -456,7 +474,8 @@ function detect(im){
     const sw=240,sh=Math.max(1,Math.round(im.naturalHeight*sw/im.naturalWidth));
     const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,sw,sh);
     const d=x.getImageData(0,0,sw,sh).data,lum=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
-    const on=(px,py)=>lum((py*sw+px)*4)>55;
+    const bg=[0,sw-1,(sh-1)*sw,sh*sw-1].reduce((a,i)=>a+lum(i*4),0)/4;
+    const on=(px,py)=>Math.abs(lum((py*sw+px)*4)-bg)>24;
     let best=[0,0],s=-1;
     for(let y=0;y<=sh;y++){let n=0;if(y<sh)for(let q=0;q<sw;q++)n+=on(q,y);const r=y<sh&&n/sw>.5;
       if(r&&s<0)s=y;if(!r&&s>=0){if(y-s>best[1]-best[0])best=[s,y];s=-1}}
