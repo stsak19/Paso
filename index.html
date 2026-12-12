@@ -244,7 +244,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let passes=[],sel=null,flipped=false,store=null;
 const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)};
 const oOf=p=>p.orient||'p';
-const grp=p=>p.pay&&oOf(p)==='h'?0:oOf(p)==='p'?2:1; /* 0 payment cards, 1 other cards, 2 passes */
+const grp=p=>oOf(p)==='h'&&p.pay!==false?0:oOf(p)==='p'?2:1; /* 0 payment cards, 1 other cards, 2 passes */
 const fieldsOf=p=>{const f=Array.isArray(p.fields)?p.fields.filter(x=>x&&(x.l||x.v)):[];if(p.note&&!f.length)f.push({l:'Σημείωση',v:p.note});return f};
 
 /* ---------- storage: this browser (IndexedDB) ---------- */
@@ -399,14 +399,14 @@ $('#ayes').onclick=async()=>{const p=delP;$('#ask').hidden=true;
 /* ---------- form ---------- */
 let draft=null,slotTarget=null;
 function openForm(p){
-  draft=p?{...p,orient:oOf(p),front:p.front?{id:p.front}:null,back:p.back?{id:p.back}:null,fields:fieldsOf(p).map(x=>({...x}))}:{id:null,name:'',orient:'p',pay:false,front:null,back:null,fields:[],created:0};
+  draft=p?{...p,orient:oOf(p),front:p.front?{id:p.front}:null,back:p.back?{id:p.back}:null,fields:fieldsOf(p).map(x=>({...x}))}:{id:null,name:'',orient:'p',pay:true,front:null,back:null,fields:[],created:0};
   if(!draft.fields.length)draft.fields.push({l:'',v:''});
   $('#stitle').textContent=p?'Επεξεργασία':'Νέο πάσο';
   $('#fname').value=draft.name||'';$('#ferr').hidden=true;
   drawForm();drawFields();$('#sheet').hidden=false;setTimeout(()=>$('#fname').focus(),50)
 }
 function drawForm(){
-  $('#paywrap').hidden=draft.orient!=='h';$('#fpay').checked=!!draft.pay;
+  $('#paywrap').hidden=draft.orient!=='h';$('#fpay').checked=draft.pay!==false;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===draft.orient)));
   $('#slots').className='slots '+draft.orient;
   for(const s of ['front','back']){
