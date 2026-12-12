@@ -61,6 +61,8 @@ body.open header,body.open #status{display:none}
 .face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#3a3a3c;box-shadow:0 0 0 .5px #0003,0 -2px 10px #0002,0 6px 18px #0003}
 .face img{width:100%;height:100%;object-fit:cover;display:block}
 .back{transform:rotateY(180deg)}
+html:has(body.open),body.open{overflow:hidden;overscroll-behavior:none;height:100%}
+body.open .wrap{padding-bottom:0}
 body.open #wallet{clip-path:inset(-100px -100px 0 -100px)}
 #paybox{position:absolute;left:0;right:0;text-align:center;color:var(--sub);transition:opacity .35s}
 #paybox svg{width:96px;height:96px;display:block;margin:0 auto 18px;overflow:visible}
@@ -73,7 +75,7 @@ body.open #wallet{clip-path:inset(-100px -100px 0 -100px)}
 @keyframes tap{0%,100%{transform:translateY(6px) rotate(-10deg)}45%,60%{transform:translateY(-4px) rotate(0)}}
 #hint{position:absolute;left:0;right:0;text-align:center;color:var(--sub);font-size:13px;transition:opacity .3s}
 </style>
-<div id="wallet" aria-live="polite"><p id="hint" hidden></p><div id="paybox" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="pc"><circle cx="60" cy="60" r="51"/></clipPath></defs><circle class="ring2" cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="3"/><g clip-path="url(#pc)"><g class="ph"><rect x="41" y="30" width="38" height="70" rx="9" class="phb" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="37" width="12" height="3" rx="1.5" fill="var(--blue)"/></g></g><circle cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="6"/></svg><p>Κρατήστε κοντά στη συσκευή ανάγνωσης</p><small>Επίδειξη: από εδώ δεν γίνεται πραγματική πληρωμή</small></div></div>
+<div id="wallet" aria-live="polite"><p id="hint" hidden></p><div id="paybox" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="pc"><circle cx="60" cy="60" r="51"/></clipPath></defs><circle class="ring2" cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="3"/><g clip-path="url(#pc)"><g class="ph"><rect x="41" y="30" width="38" height="70" rx="9" class="phb" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="37" width="12" height="3" rx="1.5" fill="var(--blue)"/></g></g><circle cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="6"/></svg><p>Κρατήστε κοντά στη συσκευή ανάγνωσης</p></div></div>
 
 <style>
 #empty{text-align:center;padding:8px 0 24px}
@@ -324,6 +326,7 @@ const pick=id=>{sel=sel===id?null:id;flipped=false;layout();scrollTo({top:0,beha
 W.addEventListener('click',e=>{
   const c=e.target.closest('.pass');if(!c)return;
   if(c.dataset.id===sel){if(passes.find(p=>p.id===sel)?.back){flipped=!flipped;layout()}return}
+  if(sel){sel=null;flipped=false;layout();return} /* tapping the stack at the bottom brings back all cards and passes */
   pick(c.dataset.id)
 });
 W.addEventListener('keydown',e=>{const c=e.target.closest('.pass');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
