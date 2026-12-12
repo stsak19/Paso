@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Πάσα</title>
+<meta name="claude:search" content="Ψηφιακό πορτοφόλι για πάσα και κάρτες, στο στυλ του Apple Wallet. Ανεβάζεις screenshot ή φωτογραφία κάθε πάσου, περικόπτεται αυτόματα και τα πάσα εμφανίζονται σε στοίβα. Πατάς ένα πάσο για να ανοίξει, και από το ⋯ βλέπεις σελίδα στοιχείων με πεδία, όπως στο Wallet. Pass wallet, card holder.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--ink:light-dark(#000,#fff);--sub:light-dark(#6e6e73,#8e8e93);--box:light-dark(#fff,#1c1c1e);--line:light-dark(#c6c6c8,#38383a);--blue:light-dark(#007aff,#0a84ff);--red:light-dark(#ff3b30,#ff453a);--R:1.586;--P:1.36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,.pass:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{max-width:440px;margin:0 auto;padding:12px 16px 48px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header,.topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 0 4px;min-height:60px}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.round{width:44px;height:44px;border-radius:50%;background:var(--box);color:var(--blue);font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 3px #0002}
+.round.dots{color:var(--ink);font-size:22px;letter-spacing:1px}
+.pillb{background:var(--box);border-radius:999px;padding:0 18px;font-weight:600;box-shadow:0 1px 3px #0002}
+#status{color:var(--sub);font-size:13px;margin:0 0 18px}
+body.open header,body.open #status{display:none}
+.topbar{display:none}body.open .topbar{display:flex;margin-bottom:10px}
+</style>
+<div class="wrap">
+<header><h1>Πάσα</h1><button class="round" id="add" aria-label="Προσθήκη πάσου">+</button></header>
+<div class="topbar"><button class="pillb" id="done">Τέλος</button><button class="round dots" id="more" aria-label="Στοιχεία πάσου">•••</button></div>
+<p id="status">Φόρτωση…</p>
+
+<style>
+#wallet{position:relative;z-index:0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.pass{position:absolute;left:0;top:0;width:100%;aspect-ratio:1/var(--P);perspective:1600px;cursor:pointer;transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.pass.h{aspect-ratio:var(--R)/1}.pass.v{aspect-ratio:1/var(--R)}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.pass.flipped .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#3a3a3c;box-shadow:0 0 0 .5px #0003,0 -2px 10px #0002,0 6px 18px #0003}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.back{transform:rotateY(180deg)}
+#hint{position:absolute;left:0;right:0;text-align:center;color:var(--sub);font-size:13px;transition:opacity .3s}
+</style>
+<div id="wallet" aria-live="polite"><p id="hint" hidden></p></div>
+
+<style>
+#empty{text-align:center;padding:8px 0 24px}
+.ill{position:relative;height:330px;margin:0 auto 18px;max-width:300px}
+.ill div{position:absolute;left:12%;width:76%;aspect-ratio:1/var(--P);border-radius:14px;box-shadow:0 8px 24px #0004}
+.ill .c1{top:0;background:linear-gradient(160deg,#2563eb,#38bdf8)}
+.ill .c2{top:60px;background:linear-gradient(160deg,#047857,#34d399)}
+.ill .c3{top:120px;background:linear-gradient(160deg,#c2410c,#fb923c)}
+.ill .c4{top:180px;background:var(--box);border:2px dashed var(--line);box-shadow:none;display:grid;place-items:start center;padding-top:28px;font-size:44px;color:var(--blue)}
+.ill::after{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--bg))}
+#empty h2{font-size:22px;margin:0 0 6px}
+#empty p{color:var(--sub);margin:0 auto 18px;max-width:30ch}
+.pill{background:var(--blue);color:#fff;border-radius:999px;padding:0 24px;font-weight:600}
+</style>
+<section id="empty" hidden>
+<div class="ill" aria-hidden="true"><div class="c1"></div><div class="c2"></div><div class="c3"></div><div class="c4">+</div></div>
+<h2>Βάλε τα πάσα σου εδώ</h2>
+<p>Ανέβασε screenshot ή φωτογραφία από κάθε πάσο. Κόβεται αυτόματα και φαίνεται όπως το πραγματικό.</p>
+<button class="pill" id="add2">Προσθήκη πάσου</button>
+</section>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:#0007;animation:fade .25s}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:14px 14px 0 0;padding:0 16px 28px;animation:up .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40%)}}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 0;margin-bottom:8px}
+.bar b{font-size:17px}.bar .l{justify-self:start;color:var(--blue)}.bar .r{justify-self:end;color:var(--blue);font-weight:700}
+.bar .r:disabled{opacity:.4}
+.grp{background:var(--box);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.grp>label{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:48px;border-bottom:.5px solid var(--line)}
+.grp>label:last-child{border:0}
+.grp>label>span{width:5.5em;flex:none}
+.grp input{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:12px 0;outline:none;width:100%}
+.cap{color:var(--sub);font-size:13px;margin:4px 16px 18px}
+.capt{color:var(--sub);font-size:13px;margin:16px 16px 6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:light-dark(#e3e3e8,#2c2c2e);border-radius:10px;padding:2px;margin-bottom:8px}
+.seg button{border-radius:8px;font-size:14px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--box);font-weight:600;box-shadow:0 1px 4px #0002}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slot{display:flex;flex-direction:column;gap:6px}
+.slot>button{width:100%;aspect-ratio:1/var(--P);border-radius:12px;border:2px dashed var(--line);background:var(--box) center/cover no-repeat;color:var(--blue);font-size:14px;display:grid;place-items:center;padding:8px;overflow:hidden}
+.slots.h .slot>button{aspect-ratio:var(--R)/1}.slots.v .slot>button{aspect-ratio:1/var(--R)}
+.slot>button.has{border:0;box-shadow:0 0 0 .5px #0003,0 4px 12px #0002;color:transparent}
+.slot small{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:0 2px;gap:6px;min-height:32px;align-items:center}
+.slot small button{min-height:32px;color:var(--blue);font-size:13px;padding:0}
+.slot small .x{color:var(--red)}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:.5px solid var(--line);padding-left:16px}
+.frow div{display:flex;flex-direction:column;padding:6px 0}
+.frow input{padding:4px 0}
+.frow input.lb{font-size:13px!important;color:var(--sub);text-transform:uppercase}
+.frow button{color:var(--red);font-size:22px}
+.addf{color:var(--blue);width:100%;text-align:start;padding:0 16px}
+.err{color:var(--red);font-size:14px;margin:10px 16px 0}
+</style>
+<div class="modal" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
+<form class="sheet" id="form" novalidate>
+<div class="bar"><button type="button" class="l" id="cancel">Ακύρωση</button><b id="stitle">Νέο πάσο</b><button class="r" id="save" type="submit">Αποθήκευση</button></div>
+<div class="grp"><label><span>Όνομα</span><input id="fname" maxlength="60" placeholder="π.χ. Ακαδημαϊκή Ταυτότητα" autocomplete="off"></label></div>
+<p class="capt">Σχήμα</p>
+<div class="seg" role="group" aria-label="Σχήμα"><button type="button" data-o="p" aria-pressed="true">Πάσο Wallet</button><button type="button" data-o="h" aria-pressed="false">Κάρτα</button><button type="button" data-o="v" aria-pressed="false">Κάθετη κάρτα</button></div>
+<p class="capt">Εικόνες</p>
+<div class="slots" id="slots">
+<div class="slot"><button type="button" data-s="front">Μπροστινή όψη</button><small><span>Μπροστά</span><button type="button" data-re="front" hidden>Προσαρμογή</button></small></div>
+<div class="slot"><button type="button" data-s="back">Πίσω όψη (προαιρετικό)</button><small><span>Πίσω</span><button type="button" data-re="back" hidden>Προσαρμογή</button><button type="button" class="x" data-rm="back" hidden>Αφαίρεση</button></small></div>
+</div>
+<p class="cap">Screenshot από το Wallet ή φωτογραφία σε σκούρο φόντο. Το πάσο εντοπίζεται και κόβεται αυτόματα, και μπορείς να το διορθώσεις.</p>
+<p class="capt">Στοιχεία (φαίνονται στη σελίδα «•••»)</p>
+<div class="grp" id="fields"></div>
+<p class="err" id="ferr" hidden></p>
+<input type="file" id="file" accept="image/*" hidden>
+</form>
+</div>
+
+<style>
+#crop .sheet{max-width:560px}
+.cbox{position:relative;margin:8px auto 14px;width:100%;max-width:280px;aspect-ratio:1/var(--P);border-radius:14px;overflow:hidden;touch-action:none;cursor:grab;background:#000;box-shadow:0 0 0 2px var(--blue)}
+.cbox.h{max-width:440px;aspect-ratio:var(--R)/1}.cbox.v{max-width:250px;aspect-ratio:1/var(--R)}
+.cbox canvas{width:100%;height:100%;display:block}
+.cbox::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff3 0 0) 33.33% 0/1px 100% no-repeat,linear-gradient(#fff3 0 0) 66.66% 0/1px 100% no-repeat,linear-gradient(#fff3 0 0) 0 33.33%/100% 1px no-repeat,linear-gradient(#fff3 0 0) 0 66.66%/100% 1px no-repeat}
+.ctl{display:grid;grid-template-columns:6.5em minmax(0,1fr);align-items:center;gap:10px;padding:0 16px;min-height:48px;border-bottom:.5px solid var(--line)}
+.ctl:last-child{border:0}
+.ctl input{width:100%;accent-color:var(--blue)}
+.rots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.rots button{background:var(--box);border-radius:10px;padding:0 14px;color:var(--blue);font-size:15px}
+</style>
+<div class="modal" id="crop" hidden role="dialog" aria-modal="true" aria-labelledby="ctitle">
+<div class="sheet">
+<div class="bar"><button type="button" class="l" id="ccancel">Ακύρωση</button><b id="ctitle">Προσαρμογή</b><button type="button" class="r" id="cok">Χρήση</button></div>
+<div class="cbox" id="cbox"><canvas id="cv"></canvas></div>
+<p class="cap" style="text-align:center;margin-top:0">Σύρε για μετακίνηση, τσίμπημα ή ροδέλα για ζουμ.</p>
+<div class="grp">
+<label class="ctl"><span>Ζουμ</span><input type="range" id="cz" min="0.3" max="6" step="0.01" value="1"></label>
+<label class="ctl"><span>Ίσιωμα</span><input type="range" id="ca" min="-15" max="15" step="0.1" value="0"></label>
+</div>
+<div class="rots"><button type="button" id="cauto">Αυτόματα</button><button type="button" id="crot">Περιστροφή 90°</button><button type="button" id="creset">Ολόκληρη</button></div>
+</div>
+</div>
+
+<style>
+#info{background:var(--bg);align-items:stretch;overflow:auto;display:block;animation:none}
+#info .in{max-width:520px;margin:0 auto;padding:12px 16px 40px;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.backb{width:52px;height:52px;border-radius:50%;background:var(--box);display:grid;place-items:center;box-shadow:0 1px 3px #0002}
+.backb svg{width:24px;height:24px}
+.thumb{width:30%;min-width:110px;max-width:170px;margin:4px auto 0;aspect-ratio:1.39/1;border-radius:8px;overflow:hidden;box-shadow:0 2px 10px #0004}
+.thumb.h{aspect-ratio:var(--R)/1}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+#info h2{text-align:center;font-size:30px;line-height:1.1;margin:18px 0 40px;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;width:100%;background:var(--box);border-radius:26px;padding:0 20px;min-height:56px;text-align:start;margin-bottom:24px}
+.row.red{color:var(--red)}
+.list{background:var(--box);border-radius:26px;padding:0 20px;margin-bottom:24px}
+.it{padding:14px 0;border-bottom:.5px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}
+.it:last-child{border:0}
+.it .k{text-transform:uppercase}
+.it .val{color:var(--sub);overflow-wrap:anywhere;margin-inline-start:auto;text-align:end;cursor:copy}
+.it.stack{display:block}.it.stack .val{display:block;text-align:start}
+.it a.val{color:var(--blue);text-decoration:none;cursor:pointer}
+.acts{background:var(--box);border-radius:26px;padding:0 20px;margin-bottom:24px}
+.acts button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border-bottom:.5px solid var(--line);text-align:start}
+.acts button:last-child{border:0}
+.acts svg{width:22px;height:22px;flex:none;color:var(--blue)}
+.acts .chev{margin-inline-start:auto;color:var(--sub);width:14px}
+.none{color:var(--sub);font-size:15px;text-align:center;margin:-8px 0 24px}
+</style>
+<div class="modal" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="in" id="infoin"></div></div>
+
+<style>
+#show{align-items:center;background:#000;flex-direction:column;gap:20px;padding:20px}
+#show .big{position:relative;height:min(76vh,700px);aspect-ratio:1/var(--P);max-width:92vw;transition:transform .4s}
+#show .big.v{aspect-ratio:1/var(--R)}
+#show .big.h{height:auto;width:min(92vw,560px);aspect-ratio:var(--R)/1}
+#show .big.h.turn{width:min(80vh,720px);transform:rotate(90deg)}
+#show .big img{width:100%;height:100%;object-fit:cover;border-radius:16px;display:block}
+#show .sr{display:flex;gap:10px;position:fixed;bottom:max(20px,env(safe-area-inset-bottom))}
+#show .sr button{background:#2c2c2e;color:#fff;border-radius:999px;padding:0 20px}
+</style>
+<div class="modal" id="show" hidden role="dialog" aria-modal="true" aria-label="Προβολή πάσου">
+<div class="big" id="big"><img id="bigimg" alt=""></div>
+<div class="sr"><button type="button" id="sflip">Γύρισμα</button><button type="button" id="sturn">Περιστροφή</button><button type="button" id="sclose">Κλείσιμο</button></div>
+</div>
+
+<style>
+#ask{align-items:center;padding:20px;z-index:70}
+.dlg{background:var(--box);border-radius:14px;max-width:300px;width:100%;text-align:center;overflow:hidden;animation:fade .2s}
+.dlg p{margin:0;padding:20px 16px 16px;font-size:15px}.dlg b{display:block;font-size:17px;margin-bottom:4px}
+.dlg div{display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--line)}
+.dlg button{color:var(--blue)}.dlg button+button{border-left:.5px solid var(--line);color:var(--red);font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:light-dark(#1c1c1e,#3a3a3c);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;z-index:80;max-width:90vw;text-align:center}
+</style>
+<div class="modal" id="ask" hidden role="alertdialog" aria-modal="true">
+<div class="dlg"><p><b id="askt">Αφαίρεση πάσου;</b>Το πάσο και οι εικόνες του θα σβηστούν οριστικά.</p><div><button type="button" id="ano">Ακύρωση</button><button type="button" id="ayes">Αφαίρεση</button></div></div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=1.586,P=1.36;
+const ratio=o=>o==='h'?1/R:o==='v'?R:P; /* height / width */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let passes=[],sel=null,flipped=false,store=null;
+const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)};
+const oOf=p=>p.orient||'p';
+const fieldsOf=p=>{const f=Array.isArray(p.fields)?p.fields.filter(x=>x&&(x.l||x.v)):[];if(p.note&&!f.length)f.push({l:'Σημείωση',v:p.note});return f};
+
+/* ---------- storage: this browser (IndexedDB) ---------- */
+const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('pass-wallet',1);r.onupgradeneeded=()=>{r.result.createObjectStore('passes',{keyPath:'id'});r.result.createObjectStore('imgs')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(d,n,m,fn)=>new Promise((res,rej)=>{const t=d.transaction(n,m);const r=fn(t.objectStore(n));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)});
+async function localStore(){
+  let d=null;try{d=await idbOpen()}catch(e){}
+  const mem={p:new Map(),i:new Map()},urls=new Map();
+  const getImg=id=>d?tx(d,'imgs','readonly',s=>s.get(id)):Promise.resolve(mem.i.get(id));
+  return{
+    mode:d?'local':'memory',
+    async list(){const l=d?(await tx(d,'passes','readonly',s=>s.getAll())||[]):[...mem.p.values()];
+      for(const p of l)for(const id of [p.front,p.back])if(id&&!urls.has(id)){const b=await getImg(id);if(b)urls.set(id,URL.createObjectURL(b))}
+      return l},
+    async save(p){d?await tx(d,'passes','readwrite',s=>s.put(p)):mem.p.set(p.id,p)},
+    async remove(id){d?await tx(d,'passes','readwrite',s=>s.delete(id)):mem.p.delete(id)},
+    async putImage(b){const id=uid();d?await tx(d,'imgs','readwrite',s=>s.put(b,id)):mem.i.set(id,b);urls.set(id,URL.createObjectURL(b));return id},
+    async delImage(id){try{d?await tx(d,'imgs','readwrite',s=>s.delete(id)):mem.i.delete(id)}catch(e){}},
+    url:id=>urls.get(id)||''
+  }
+}
+/* ---------- storage: account (db + assets) ---------- */
+function cloudStore(db,assets,me){
+  const col='data/users/'+me;
+  return{
+    mode:'cloud',
+    watch(cb,err){db.collection(col).onSnapshot(s=>cb(s.docs.map(x=>({...x.data(),id:x.id}))),err)},
+    async save(p){await db.doc(col+'/'+p.id).set(p)},
+    async remove(id){await db.doc(col+'/'+id).delete()},
+    async putImage(b){const a=await assets.upload(b);return a.id},
+    async delImage(id){try{await assets.delete(id)}catch(e){}},
+    url:id=>id?'/_blob/'+encodeURIComponent(id):''
+  }
+}
+const sortP=l=>[...l].sort((a,b)=>(a.created||0)-(b.created||0));
+const refresh=async()=>{if(store.list){passes=sortP(await store.list());render()}};
+
+/* ---------- wallet stack ---------- */
+const W=$('#wallet'),hint=$('#hint');
+function render(){
+  if(sel&&!passes.some(p=>p.id===sel)){sel=null;flipped=false}
+  W.querySelectorAll('.pass').forEach(e=>e.remove());
+  W.insertAdjacentHTML('afterbegin',passes.map(p=>{const o=oOf(p);return `<div class="pass${o==='p'?'':' '+o}" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.name)}"><div class="flip"><div class="face front"><img src="${esc(store.url(p.front))}" alt="" decoding="async"></div>${p.back?`<div class="face back"><img src="${esc(store.url(p.back))}" alt="" decoding="async"></div>`:''}</div></div>`}).join(''));
+  $('#empty').hidden=passes.length>0;
+  if(!$('#info').hidden){const p=passes.find(p=>p.id===sel);p?openInfo(p):closeInfo()}
+  layout();
+}
+function layout(){
+  const w=W.clientWidth,cards=[...W.querySelectorAll('.pass')];
+  const h=c=>w*ratio(passes.find(p=>p.id===c.dataset.id)?.orient||'p');
+  const peek=Math.round(Math.min(78,Math.max(58,w*.18)));
+  document.body.classList.toggle('open',!!sel);
+  cards.forEach(c=>c.classList.toggle('flipped',flipped&&c.dataset.id===sel));
+  hint.hidden=true;
+  if(!cards.length){W.style.height='0px';return}
+  if(!sel){
+    cards.forEach((c,i)=>{c.style.transform=`translateY(${i*peek}px)`;c.style.zIndex=i;c.setAttribute('aria-expanded','false')});
+    W.style.height=((cards.length-1)*peek+h(cards.at(-1)))+'px';return
+  }
+  const c0=cards.find(c=>c.dataset.id===sel),p=passes.find(p=>p.id===sel),h0=h(c0);
+  c0.style.transform='translateY(0)';c0.style.zIndex=200;c0.setAttribute('aria-expanded','true');
+  if(p.back){hint.textContent=flipped?'Πάτα το πάσο για την μπροστινή όψη':'Πάτα το πάσο για την πίσω όψη';hint.style.top=(h0+10)+'px';hint.hidden=false}
+  let y=h0+44,k=0,last=null;
+  cards.forEach(c=>{if(c===c0)return;c.style.transform=`translateY(${y+k*9}px) scale(${.92+Math.min(k,4)*.01})`;c.style.zIndex=k;c.setAttribute('aria-expanded','false');k++;last=c});
+  W.style.height=(last?y+(k-1)*9+70:h0+40)+'px';
+}
+const pick=id=>{sel=sel===id?null:id;flipped=false;layout();scrollTo({top:0,behavior:'smooth'})};
+W.addEventListener('click',e=>{
+  const c=e.target.closest('.pass');if(!c)return;
+  if(c.dataset.id===sel){if(passes.find(p=>p.id===sel)?.back){flipped=!flipped;layout()}return}
+  pick(c.dataset.id)
+});
+W.addEventListener('keydown',e=>{const c=e.target.closest('.pass');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
+$('#done').onclick=()=>{sel=null;flipped=false;layout()};
+$('#more').onclick=()=>{const p=passes.find(p=>p.id===sel);if(p)openInfo(p)};
+let lastW=0;const ro=new ResizeObserver(()=>{if(W.clientWidth!==lastW){lastW=W.clientWidth;layout()}});ro.observe(W);
+
+/* ---------- details page (•••) ---------- */
+const svg={
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  show:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+  flip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  chev:'<svg class="chev" viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 7-6 7"/></svg>'
+};
+function openInfo(p){
+  const f=fieldsOf(p),o=oOf(p);
+  $('#infoin').innerHTML=`<button type="button" class="backb" data-i="close" aria-label="Πίσω">${svg.back}</button>
+  <div class="thumb${o==='h'?' h':''}"><img src="${esc(store.url(p.front))}" alt=""></div>
+  <h2 id="ititle">${esc(p.name||'Πάσο')}</h2>
+  <button type="button" class="row red" data-i="del">Αφαίρεση πάσου</button>
+  ${f.length?`<div class="list">${f.map((x,i)=>{const link=/^https:\/\/\S+$/i.test(x.v||'');const long=(x.l||'').length+(x.v||'').length>30;
+    return `<div class="it${long?' stack':''}"><span class="k">${esc(x.l)}</span>${link?`<a class="val" href="${esc(x.v)}" target="_blank" rel="noopener">${esc(x.v)}</a>`:`<span class="val" data-c="${i}" title="Πάτα για αντιγραφή">${esc(x.v)}</span>`}</div>`}).join('')}</div>`:'<p class="none">Δεν υπάρχουν στοιχεία. Πρόσθεσέ τα από την Επεξεργασία.</p>'}
+  <div class="acts"><button type="button" data-i="show">${svg.show}Προβολή σε πλήρη οθόνη${svg.chev}</button>${p.back?`<button type="button" data-i="flip">${svg.flip}Πίσω όψη${svg.chev}</button>`:''}<button type="button" data-i="edit">${svg.edit}Επεξεργασία${svg.chev}</button></div>`;
+  $('#infoin').dataset.id=p.id;
+  const m=$('#info');if(m.hidden){m.hidden=false;m.scrollTop=0;m.querySelector('.backb').focus()}
+}
+const closeInfo=()=>{$('#info').hidden=true};
+$('#infoin').addEventListener('click',async e=>{
+  const p=passes.find(p=>p.id===$('#infoin').dataset.id);if(!p)return;
+  const c=e.target.closest('[data-c]');
+  if(c){const v=fieldsOf(p)[+c.dataset.c]?.v||'';try{await navigator.clipboard.writeText(v);toast('Αντιγράφηκε')}catch(x){}return}
+  const b=e.target.closest('[data-i]');if(!b)return;
+  const a=b.dataset.i;
+  if(a==='close')closeInfo();
+  else if(a==='del')askDel(p);
+  else if(a==='show')openShow(p,false);
+  else if(a==='flip')openShow(p,true);
+  else if(a==='edit')openForm(p);
+});
+
+/* ---------- full screen ---------- */
+let showP=null,showBack=false,turn=false;
+function openShow(p,back){showP=p;showBack=back&&!!p.back;turn=oOf(p)==='h'&&innerHeight>innerWidth;drawShow();$('#show').hidden=false;$('#sclose').focus()}
+function drawShow(){const o=oOf(showP);$('#big').className='big'+(o==='p'?'':' '+o)+(turn?' turn':'');$('#bigimg').src=store.url(showBack?showP.back:showP.front);$('#sflip').hidden=!showP.back;$('#sturn').hidden=o!=='h'}
+$('#sflip').onclick=()=>{showBack=!showBack;drawShow()};
+$('#sturn').onclick=()=>{turn=!turn;drawShow()};
+$('#sclose').onclick=()=>{$('#show').hidden=true};
+$('#show').addEventListener('click',e=>{if(e.target.id==='show')$('#show').hidden=true});
+
+/* ---------- remove ---------- */
+let delP=null;
+function askDel(p){delP=p;$('#askt').textContent=`Αφαίρεση «${p.name||'πάσο'}»;`;$('#ask').hidden=false;$('#ano').focus()}
+$('#ano').onclick=()=>{$('#ask').hidden=true};
+$('#ayes').onclick=async()=>{const p=delP;$('#ask').hidden=true;
+  try{await store.remove(p.id);await store.delImage(p.front);if(p.back)await store.delImage(p.back);sel=null;flipped=false;closeInfo();if(!store.watch)await refresh();else layout();toast('Το πάσο αφαιρέθηκε')}
+  catch(e){toast('Δεν έγινε η αφαίρεση. Δοκίμασε ξανά.')}};
+
+/* ---------- form ---------- */
+let draft=null,slotTarget=null;
+function openForm(p){
+  draft=p?{...p,orient:oOf(p),front:p.front?{id:p.front}:null,back:p.back?{id:p.back}:null,fields:fieldsOf(p).map(x=>({...x}))}:{id:null,name:'',orient:'p',front:null,back:null,fields:[],created:0};
+  if(!draft.fields.length)draft.fields.push({l:'',v:''});
+  $('#stitle').textContent=p?'Επεξεργασία':'Νέο πάσο';
+  $('#fname').value=draft.name||'';$('#ferr').hidden=true;
+  drawForm();drawFields();$('#sheet').hidden=false;setTimeout(()=>$('#fname').focus(),50)
+}
+function drawForm(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===draft.orient)));
+  $('#slots').className='slots '+draft.orient;
+  for(const s of ['front','back']){
+    const b=document.querySelector(`[data-s="${s}"]`),v=draft[s],u=v?(v.url||store.url(v.id)):'';
+    b.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'';b.classList.toggle('has',!!u);
+    $(`[data-re="${s}"]`).hidden=!v?.src;
+  }
+  $('[data-rm="back"]').hidden=!draft.back;
+}
+function drawFields(){
+  $('#fields').innerHTML=draft.fields.map((x,i)=>`<div class="frow"><div><input class="lb" data-f="${i}" data-k="l" maxlength="60" placeholder="Τίτλος (π.χ. Αριθμός μητρώου)" value="${esc(x.l)}"><input data-f="${i}" data-k="v" maxlength="300" placeholder="Τιμή" value="${esc(x.v)}"></div><button type="button" data-fd="${i}" aria-label="Αφαίρεση πεδίου">−</button></div>`).join('')+'<button type="button" class="addf" id="addf">+ Προσθήκη πεδίου</button>';
+}
+$('#fields').addEventListener('input',e=>{const t=e.target;if(t.dataset.f!=null)draft.fields[+t.dataset.f][t.dataset.k]=t.value});
+$('#fields').addEventListener('click',e=>{
+  if(e.target.id==='addf'){draft.fields.push({l:'',v:''});drawFields();$(`[data-f="${draft.fields.length-1}"]`).focus();return}
+  const d=e.target.closest('[data-fd]');if(d){draft.fields.splice(+d.dataset.fd,1);drawFields()}
+});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=async()=>{
+  if(b.dataset.o===draft.orient)return;
+  draft.orient=b.dataset.o;let lost=false;
+  for(const s of ['front','back'])if(draft[s]&&!draft[s].src){draft[s]=null;lost=true}
+  drawForm();
+  if(lost)toast('Ανέβασε ξανά τις εικόνες για το νέο σχήμα');
+  for(const s of ['front','back'])if(draft[s]?.src)await recrop(s);
+});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{slotTarget=b.dataset.s;$('#file').value='';$('#file').click()});
+document.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>recrop(b.dataset.re));
+$('[data-rm="back"]').onclick=()=>{draft.back=null;drawForm()};
+async function recrop(s){const src=draft[s]?.src;if(!src)return;const r=await openCrop(src,draft.orient);if(r){draft[s]=r;drawForm()}}
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await openCrop(f,draft.orient);if(r){draft[slotTarget]=r;drawForm()}};
+$('#cancel').onclick=()=>{$('#sheet').hidden=true};
+$('#form').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('#fname').value.trim(),err=$('#ferr');
+  if(!name||!draft.front){err.textContent=!name?'Δώσε ένα όνομα στο πάσο.':'Πρόσθεσε εικόνα της μπροστινής όψης.';err.hidden=false;return}
+  const btn=$('#save');btn.disabled=true;btn.textContent='Αποθήκευση…';
+  try{
+    const old=passes.find(p=>p.id===draft.id);
+    const out={id:draft.id||uid(),name,orient:draft.orient,created:draft.created||Date.now(),
+      fields:draft.fields.map(x=>({l:(x.l||'').trim(),v:(x.v||'').trim()})).filter(x=>x.l||x.v)};
+    for(const s of ['front','back']){const v=draft[s];out[s]=v?(v.blob?await store.putImage(v.blob):v.id):null}
+    await store.save(out);
+    if(old)for(const s of ['front','back'])if(old[s]&&old[s]!==out[s])await store.delImage(old[s]);
+    $('#sheet').hidden=true;sel=out.id;flipped=false;
+    if(!store.watch)await refresh();else layout();
+    toast(old?'Αποθηκεύτηκε':'Το πάσο προστέθηκε');
+  }catch(x){err.textContent='Δεν αποθηκεύτηκε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.';err.hidden=false}
+  btn.disabled=false;btn.textContent='Αποθήκευση';
+};
+$('#add').onclick=()=>openForm(null);$('#add2').onclick=()=>openForm(null);
+
+/* ---------- crop editor ---------- */
+const cv=$('#cv'),box=$('#cbox'),cz=$('#cz'),ca=$('#ca');
+const C={img:null,rot:0,ang:0,z:1,x:0,y:0,orient:'p',res:null,src:null,bbox:null};
+function openCrop(file,orient){return new Promise(res=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{Object.assign(C,{img:im,rot:0,ang:0,z:1,x:0,y:0,orient,res,src:file,bbox:detect(im)});box.className='cbox'+(orient==='p'?'':' '+orient);$('#crop').hidden=false;$('#cauto').hidden=!C.bbox;
+    requestAnimationFrame(()=>{C.bbox?auto():sync();drawCrop()})};
+  im.onerror=()=>{toast('Δεν άνοιξε αυτή η εικόνα. Δοκίμασε JPG ή PNG.');res(null)};
+  im.src=u})}
+/* find the pass on a dark background: longest band of mostly-bright rows, then bright columns inside it */
+function detect(im){
+  try{
+    const sw=240,sh=Math.max(1,Math.round(im.naturalHeight*sw/im.naturalWidth));
+    const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,sw,sh);
+    const d=x.getImageData(0,0,sw,sh).data,lum=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
+    const on=(px,py)=>lum((py*sw+px)*4)>55;
+    let best=[0,0],s=-1;
+    for(let y=0;y<=sh;y++){let n=0;if(y<sh)for(let q=0;q<sw;q++)n+=on(q,y);const r=y<sh&&n/sw>.5;
+      if(r&&s<0)s=y;if(!r&&s>=0){if(y-s>best[1]-best[0])best=[s,y];s=-1}}
+    const [y0,y1]=best;if(y1-y0<sh*.15)return null;
+    let x0=sw,x1=0;for(let q=0;q<sw;q++){let n=0;for(let y=y0;y<y1;y++)n+=on(q,y);if(n/(y1-y0)>.5){x0=Math.min(x0,q);x1=Math.max(x1,q+1)}}
+    if(x1-x0<sw*.2)return null;
+    const k=im.naturalWidth/sw,bb={x:x0*k,y:y0*k,w:(x1-x0)*k,h:(y1-y0)*k};
+    if(bb.w*bb.h>im.naturalWidth*im.naturalHeight*.97)return null;
+    return bb
+  }catch(e){return null}
+}
+function auto(){
+  const b=C.bbox,im=C.img,fw=box.clientWidth,fh=box.clientHeight;
+  Object.assign(C,{rot:0,ang:0});
+  const s0=Math.max(fw/im.naturalWidth,fh/im.naturalHeight),s=Math.max(fw/b.w,fh/b.h);
+  C.z=s/s0;C.x=-(b.x+b.w/2-im.naturalWidth/2)*s;C.y=-(b.y+b.h/2-im.naturalHeight/2)*s;sync()
+}
+const sync=()=>{cz.value=C.z;ca.value=C.ang};
+function paint(ctx,w,h,k){
+  const im=C.img,iw=im.naturalWidth,ih=im.naturalHeight,sw=C.rot%2?ih:iw,sh=C.rot%2?iw:ih;
+  const s=Math.max(w/sw,h/sh)*C.z;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.save();
+  ctx.translate(w/2+C.x*k,h/2+C.y*k);ctx.rotate(C.rot*Math.PI/2+C.ang*Math.PI/180);ctx.scale(s,s);
+  ctx.imageSmoothingQuality='high';ctx.drawImage(im,-iw/2,-ih/2);ctx.restore()
+}
+function drawCrop(){if(!C.img||$('#crop').hidden)return;const d=devicePixelRatio||1,w=box.clientWidth,h=box.clientHeight;cv.width=Math.round(w*d);cv.height=Math.round(h*d);paint(cv.getContext('2d'),cv.width,cv.height,d)}
+const cro=new ResizeObserver(()=>drawCrop());cro.observe(box);
+const ptr=new Map();let pinch=0;
+box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});pinch=0});
+box.addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;
+  if(ptr.size===1){C.x+=e.clientX-p.x;C.y+=e.clientY-p.y}
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===2){const [a,b]=[...ptr.values()],dist=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)setZ(C.z*dist/pinch);pinch=dist}
+  drawCrop()});
+const up=e=>{ptr.delete(e.pointerId);pinch=0};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('wheel',e=>{e.preventDefault();setZ(C.z*Math.exp(-e.deltaY*.0015));drawCrop()},{passive:false});
+const setZ=z=>{C.z=Math.min(6,Math.max(.3,z));cz.value=C.z};
+cz.oninput=()=>{C.z=+cz.value;drawCrop()};
+ca.oninput=()=>{C.ang=+ca.value;drawCrop()};
+$('#cauto').onclick=()=>{auto();drawCrop()};
+$('#crot').onclick=()=>{C.rot=(C.rot+1)%4;drawCrop()};
+$('#creset').onclick=()=>{Object.assign(C,{rot:0,ang:0,z:1,x:0,y:0});sync();drawCrop()};
+const closeCrop=v=>{$('#crop').hidden=true;const r=C.res;C.res=null;r&&r(v)};
+$('#ccancel').onclick=()=>closeCrop(null);
+$('#cok').onclick=()=>{
+  const long=1700,rr=ratio(C.orient),w=rr>1?Math.round(long/rr):long,h=rr>1?long:Math.round(long*rr);
+  const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h,w/box.clientWidth);
+  c.toBlob(b=>{if(!b){toast('Κάτι πήγε στραβά με την εικόνα');return}closeCrop({blob:b,url:URL.createObjectURL(b),src:C.src})},'image/jpeg',.92)
+};
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if(!$('#crop').hidden)closeCrop(null);else if(!$('#ask').hidden)$('#ask').hidden=true;else if(!$('#show').hidden)$('#show').hidden=true;else if(!$('#sheet').hidden)$('#sheet').hidden=true;else if(!$('#info').hidden)closeInfo();else if(sel)$('#done').click()});
+
+/* ---------- start ---------- */
+(async()=>{
+  let s=null;
+  if(window.claude&&typeof claude.use==='function'){
+    try{
+      const t=new Promise(r=>setTimeout(()=>r([]),12000));
+      const [db,assets,user]=await Promise.race([Promise.all([claude.use('db'),claude.use('assets'),claude.use('user')]),t]);
+      if(db&&assets&&user){const me=await user.id();if(me)s=cloudStore(db,assets,me)}
+    }catch(e){}
+  }
+  if(!s)s=await localStore();
+  store=s;
+  $('#status').textContent={cloud:'Αποθηκεύονται στον λογαριασμό σου, ιδιωτικά. Τα βλέπεις από κάθε συσκευή.',local:'Αποθηκεύονται μόνο σε αυτόν τον browser.',memory:'Εδώ δεν γίνεται αποθήκευση: τα πάσα χάνονται όταν κλείσεις τη σελίδα.'}[s.mode];
+  if(s.watch){
+    const t=setTimeout(()=>{$('#status').textContent='Τα πάσα αργούν να φορτώσουν. Έλεγξε τη σύνδεσή σου.'},10000);
+    s.watch(l=>{clearTimeout(t);passes=sortP(l);render()},()=>{clearTimeout(t);$('#status').textContent='Δεν φόρτωσαν τα πάσα. Άνοιξε ξανά τη σελίδα.'});
+  }else await refresh();
+})();
+}
+</script>
+</body>
+</html>
