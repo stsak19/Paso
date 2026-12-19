@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212185850">
+<meta name="build" content="20261219114706">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-title" content="Πάσα">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -565,6 +565,10 @@ setTimeout(checkUpdate,1500);
 /* no page zoom (pinch or double-tap), like a native app; the crop box keeps its own pinch */
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#cbox'))e.preventDefault()},{passive:false});
+/* offline: keep a copy of the app on the phone (GitHub Pages and similar hosts; not inside Claude) */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.(ai|site)$|claudeusercontent/.test(location.hostname)){
+  try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
 /* ---------- start ---------- */
 (async()=>{
   let s=null;
